@@ -79,4 +79,4 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
     gr.Markdown("---")
     gr.Markdown("*Model trained on 70k+ images with 98.5% validation accuracy*")
 
-demo.launch(share=True)
+demo.launch()
