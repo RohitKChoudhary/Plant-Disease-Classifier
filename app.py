@@ -8,6 +8,7 @@ pathlib.PosixPath = pathlib.WindowsPath
 # Load model
 learn = load_learner('plant_disease_model_clean.pkl')
 
+
 pathlib.PosixPath = temp
 
 # Get all class names for documentation
