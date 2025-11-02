@@ -1,4 +1,4 @@
-fastai
+fastai==2.8.5
 gradio
 torch
 # Include torchvision as fastai often implicitly uses it for vision tasks
