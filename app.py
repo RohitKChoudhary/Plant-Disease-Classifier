@@ -1,8 +1,14 @@
 from fastai.vision.all import *
 import gradio as gr
+import pathlib
+
+temp = pathlib.PosixPath
+pathlib.PosixPath = pathlib.WindowsPath
 
 # Load model
 learn = load_learner('plant_disease_model.pkl')
+
+pathlib.PosixPath = temp
 
 # Get all class names for documentation
 labels = learn.dls.vocab
