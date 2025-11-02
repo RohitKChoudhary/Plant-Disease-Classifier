@@ -1,5 +1,7 @@
-fastai==2.7.12
-torch==1.13.1
-torchvision==0.14.1
+fastai==2.8.5
+torch==2.7.1
+torchvision==0.22.1
 gradio
-dill  # Added for stability with fastai model loading
+dill
+fastai-xla-extensions # Try installing this common FastAI utility package
+fastbook            # Often contains utility functions/transforms
