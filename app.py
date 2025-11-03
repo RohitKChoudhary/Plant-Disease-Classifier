@@ -36,7 +36,7 @@ def preprocess_image(img):
     std = np.array([0.229, 0.224, 0.225])
     img_array = (img_array - mean) / std
     
-    img_tensor = torch.from_numpy(img_array).permute(2, 0, 1).unsqueeze(0)
+    img_tensor = torch.from_numpy(img_array).permute(2, 0, 1).unsqueeze(0).float()
     return img_tensor
 
 def predict(img):
