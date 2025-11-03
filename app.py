@@ -7,10 +7,19 @@ import torch
 with open('classes.json', 'r') as f:
     labels = json.load(f)
 
-# Build model - call resnet34() first
-base_model = resnet34()
-model = create_body(base_model)
-model = nn.Sequential(model, nn.Linear(512, len(labels)))
+# Create a proper fastai learner with correct architecture
+# We need to match exactly how it was trained
+class DummyDataset:
+    def __init__(self):
+        self.vocab = labels
+        self.c = len(labels)
+
+# Build the model the fastai way
+arch = resnet34
+body = create_body(arch())
+nf = num_features_model(body)
+head = create_head(nf, len(labels))
+model = nn.Sequential(body, head)
 
 # Load weights
 state_dict = torch.load('model_weights.pth', map_location='cpu')
@@ -23,12 +32,10 @@ def preprocess_image(img):
     img = img.resize((224, 224))
     img_array = np.array(img).astype(np.float32) / 255.0
     
-    # ImageNet normalization
     mean = np.array([0.485, 0.456, 0.406])
     std = np.array([0.229, 0.224, 0.225])
     img_array = (img_array - mean) / std
     
-    # Convert to tensor
     img_tensor = torch.from_numpy(img_array).permute(2, 0, 1).unsqueeze(0)
     return img_tensor
 
@@ -39,7 +46,6 @@ def predict(img):
         output = model(img_tensor)
         probs = torch.softmax(output[0], dim=0)
     
-    # Top 3
     top3_probs, top3_idx = torch.topk(probs, 3)
     top3_labels = [labels[i] for i in top3_idx]
     
@@ -54,7 +60,7 @@ def predict(img):
         }
     elif confidence_gap < 0.2:
         return {
-            "status": "⚠️ Uncertain",
+            "status": "⚠️ Uncertain", 
             "message": "Multiple diseases similar.",
             "top_3": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
