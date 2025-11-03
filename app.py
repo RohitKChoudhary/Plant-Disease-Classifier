@@ -8,13 +8,6 @@ with open('classes.json', 'r') as f:
     labels = json.load(f)
 
 # Create a proper fastai learner with correct architecture
-# We need to match exactly how it was trained
-class DummyDataset:
-    def __init__(self):
-        self.vocab = labels
-        self.c = len(labels)
-
-# Build the model the fastai way
 arch = resnet34
 body = create_body(arch())
 nf = num_features_model(body)
@@ -55,38 +48,62 @@ def predict(img):
     if confidence < 0.7:
         return {
             "status": "⚠️ Low Confidence",
-            "message": "Model not confident.",
+            "message": "Model is not confident. Ensure: 1) Clear leaf image, 2) Supported plant type, 3) Good lighting",
             "predictions": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
     elif confidence_gap < 0.2:
         return {
-            "status": "⚠️ Uncertain", 
-            "message": "Multiple diseases similar.",
+            "status": "⚠️ Uncertain",
+            "message": "Multiple diseases detected with similar confidence.",
             "top_3": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
     else:
         return {
-            "status": "✅ Confident",
+            "status": "✅ Confident Prediction",
             "result": top3_labels[0],
             "confidence": f"{confidence:.2%}",
             "top_3": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
 
+# Create Gradio interface
 with gr.Blocks(theme=gr.themes.Soft()) as demo:
     gr.Markdown("# 🌿 Plant Disease Classifier")
+    gr.Markdown("Upload a plant leaf image to identify diseases")
+    
+    gr.Markdown("""
+    ⚠️ **Important:** This model recognizes only 38 specific plant diseases. 
+    Check the supported list below before uploading.
+    """)
     
     with gr.Row():
         with gr.Column():
-            image_input = gr.Image(type="pil")
-            predict_btn = gr.Button("Analyze", variant="primary")
+            image_input = gr.Image(type="pil", label="Upload Plant Image")
+            predict_btn = gr.Button("Analyze", variant="primary", size="lg")
+        
         with gr.Column():
             output = gr.JSON(label="Results")
     
-    with gr.Accordion("📚 Diseases", open=False):
-        gr.Markdown("\n".join([f"- {l}" for l in sorted(labels)]))
+    # Info section
+    with gr.Accordion("📚 Supported Plants & Diseases (38 Classes)", open=False):
+        gr.Markdown("**This model can identify:**\n\n" + 
+                   "\n".join([f"- {label}" for label in sorted(labels)]))
     
-    predict_btn.click(predict, image_input, output)
+    # Tips section
+    with gr.Accordion("💡 Tips for Best Results", open=False):
+        gr.Markdown("""
+        **For accurate predictions:**
+        - Use clear, well-lit photos of leaves
+        - Focus on diseased/affected areas
+        - Avoid blurry or dark images
+        - Ensure plant is from the supported list above
+        - One plant per image works best
+        
+        **Note:** Images of unsupported plants will produce unreliable results.
+        """)
     
-    gr.Markdown("*98.5% accuracy*")
+    predict_btn.click(fn=predict, inputs=image_input, outputs=output)
+    
+    gr.Markdown("---")
+    gr.Markdown("*Model trained on 70k+ images with 98.5% validation accuracy*")
 
 demo.launch()
