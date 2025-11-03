@@ -6,7 +6,7 @@ temp = pathlib.PosixPath
 pathlib.PosixPath = pathlib.WindowsPath
 
 # Load model
-learn = load_learner('plant_disease_model_clean.pkl')
+learn = load_learner('plant_disease_model_v2.pkl')
 
 
 pathlib.PosixPath = temp
