@@ -1,30 +1,44 @@
 from fastai.vision.all import *
 import gradio as gr
 import json
+import torch
 
 # Load class names
 with open('classes.json', 'r') as f:
     labels = json.load(f)
 
-# Build fastai learner (matches training structure)
-dls = ImageDataLoaders.from_name_func(
-    '.', 
-    get_image_files('.'), 
-    valid_pct=0.2,
-    label_func=lambda x: labels[0],  # dummy
-    item_tfms=Resize(224)
-)
-
-learn = vision_learner(dls, resnet34, n_out=len(labels))
+# Build model directly
+model = create_body(resnet34)
+model = nn.Sequential(model, nn.Linear(512, len(labels)))
 
 # Load weights
-learn.load('model_weights', with_opt=False)
-learn.model.eval()
+state_dict = torch.load('model_weights.pth', map_location='cpu')
+model.load_state_dict(state_dict)
+model.eval()
+
+# Preprocessing
+def preprocess_image(img):
+    img = img.convert('RGB')
+    img = img.resize((224, 224))
+    img_array = np.array(img).astype(np.float32) / 255.0
+    
+    # ImageNet normalization
+    mean = np.array([0.485, 0.456, 0.406])
+    std = np.array([0.229, 0.224, 0.225])
+    img_array = (img_array - mean) / std
+    
+    # Convert to tensor
+    img_tensor = torch.from_numpy(img_array).permute(2, 0, 1).unsqueeze(0)
+    return img_tensor
 
 def predict(img):
-    pred, pred_idx, probs = learn.predict(img)
+    img_tensor = preprocess_image(img)
     
-    # Get top 3
+    with torch.no_grad():
+        output = model(img_tensor)
+        probs = torch.softmax(output[0], dim=0)
+    
+    # Top 3
     top3_probs, top3_idx = torch.topk(probs, 3)
     top3_labels = [labels[i] for i in top3_idx]
     
@@ -34,13 +48,13 @@ def predict(img):
     if confidence < 0.7:
         return {
             "status": "⚠️ Low Confidence",
-            "message": "Model not confident. Ensure clear leaf image.",
+            "message": "Model not confident.",
             "predictions": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
     elif confidence_gap < 0.2:
         return {
             "status": "⚠️ Uncertain",
-            "message": "Multiple diseases with similar confidence.",
+            "message": "Multiple diseases similar.",
             "top_3": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
     else:
@@ -56,16 +70,16 @@ with gr.Blocks(theme=gr.themes.Soft()) as demo:
     
     with gr.Row():
         with gr.Column():
-            image_input = gr.Image(type="pil", label="Upload Plant Image")
+            image_input = gr.Image(type="pil")
             predict_btn = gr.Button("Analyze", variant="primary")
         with gr.Column():
             output = gr.JSON(label="Results")
     
-    with gr.Accordion("📚 Supported Diseases", open=False):
-        gr.Markdown("\n".join([f"- {label}" for label in sorted(labels)]))
+    with gr.Accordion("📚 Diseases", open=False):
+        gr.Markdown("\n".join([f"- {l}" for l in sorted(labels)]))
     
-    predict_btn.click(fn=predict, inputs=image_input, outputs=output)
+    predict_btn.click(predict, image_input, output)
     
-    gr.Markdown("*98.5% accuracy on 70k+ images*")
+    gr.Markdown("*98.5% accuracy*")
 
 demo.launch()
