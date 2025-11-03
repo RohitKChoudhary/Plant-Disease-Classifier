@@ -1,41 +1,47 @@
 from fastai.vision.all import *
 import gradio as gr
-import pathlib
-import platform
+import json
 
-# Fix Windows path issue
-if platform.system() != 'Windows':
-    temp = pathlib.PosixPath
-    pathlib.PosixPath = pathlib.WindowsPath
+# Load class names
+with open('classes.json', 'r') as f:
+    labels = json.load(f)
 
-# Load model - try/except for better error handling
-try:
-    learn = load_learner('plant_disease_FINAL.pkl', cpu=True)
-except:
-    learn = load_learner('plant_disease_FINAL.pkl')
+# Build model architecture
+model = resnet34(pretrained=False)
+model.fc = nn.Linear(model.fc.in_features, len(labels))  # 38 classes
 
-# Restore path
-if platform.system() != 'Windows':
-    pathlib.PosixPath = temp
+# Load trained weights
+model.load_state_dict(torch.load('model_weights.pth', map_location='cpu'))
+model.eval()
 
-# Get all class names for documentation.
-labels = learn.dls.vocab
+# Image preprocessing
+def preprocess(img):
+    img = img.resize((224, 224))
+    img = torch.tensor(np.array(img)).permute(2, 0, 1).float() / 255.0
+    # Normalize with ImageNet stats
+    mean = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
+    std = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+    img = (img - mean) / std
+    return img.unsqueeze(0)
 
 def predict(img):
-    pred, pred_idx, probs = learn.predict(img)
+    img_tensor = preprocess(img)
     
-    # Get top 3 predictions
+    with torch.no_grad():
+        output = model(img_tensor)
+        probs = torch.softmax(output, dim=1)[0]
+    
+    # Get top 3
     top3_probs, top3_idx = torch.topk(probs, 3)
     top3_labels = [labels[i] for i in top3_idx]
     
-    # Check confidence
     confidence = float(top3_probs[0])
     confidence_gap = float(top3_probs[0] - top3_probs[1])
     
     if confidence < 0.7:
         return {
             "status": "⚠️ Low Confidence",
-            "message": "Model is not confident. Ensure: 1) Clear leaf image, 2) Supported plant type, 3) Good lighting",
+            "message": "Model is not confident. Ensure clear leaf image with good lighting.",
             "predictions": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
     elif confidence_gap < 0.2:
@@ -47,50 +53,37 @@ def predict(img):
     else:
         return {
             "status": "✅ Confident Prediction",
-            "result": str(pred),
+            "result": top3_labels[0],
             "confidence": f"{confidence:.2%}",
             "top_3": {label: f"{float(prob):.2%}" for label, prob in zip(top3_labels, top3_probs)}
         }
 
-# Create Gradio interface
+# Gradio interface
 with gr.Blocks(theme=gr.themes.Soft()) as demo:
     gr.Markdown("# 🌿 Plant Disease Classifier")
     gr.Markdown("Upload a plant leaf image to identify diseases")
-    
-    gr.Markdown("""
-    ⚠️ **Important:** This model recognizes only 38 specific plant diseases. 
-    Check the supported list below before uploading.
-    """)
     
     with gr.Row():
         with gr.Column():
             image_input = gr.Image(type="pil", label="Upload Plant Image")
             predict_btn = gr.Button("Analyze", variant="primary", size="lg")
-        
         with gr.Column():
             output = gr.JSON(label="Results")
     
-    # Info section
-    with gr.Accordion("📚 Supported Plants & Diseases (38 Classes)", open=False):
-        gr.Markdown(f"**This model can identify:**\n\n" + 
+    with gr.Accordion("📚 Supported Diseases (38 Classes)", open=False):
+        gr.Markdown("**Recognized diseases:**\n\n" + 
                    "\n".join([f"- {label}" for label in sorted(labels)]))
     
-    # Tips section
-    with gr.Accordion("💡 Tips for Best Results", open=False):
+    with gr.Accordion("💡 Tips", open=False):
         gr.Markdown("""
-        **For accurate predictions:**
-        - Use clear, well-lit photos of leaves
-        - Focus on diseased/affected areas
-        - Avoid blurry or dark images
-        - Ensure plant is from the supported list above
-        - One plant per image works best
-        
-        **Note:** Images of unsupported plants will produce unreliable results.
+        - Use clear, well-lit leaf photos
+        - Focus on diseased areas
+        - Avoid blurry images
+        - One plant per image
         """)
     
     predict_btn.click(fn=predict, inputs=image_input, outputs=output)
     
-    gr.Markdown("---")
-    gr.Markdown("*Model trained on 70k+ images with 98.5% validation accuracy*")
+    gr.Markdown("*98.5% validation accuracy on 70k+ images*")
 
 demo.launch()
