@@ -7,8 +7,9 @@ import torch
 with open('classes.json', 'r') as f:
     labels = json.load(f)
 
-# Build model directly
-model = create_body(resnet34)
+# Build model - call resnet34() first
+base_model = resnet34()
+model = create_body(base_model)
 model = nn.Sequential(model, nn.Linear(512, len(labels)))
 
 # Load weights
