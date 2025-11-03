@@ -1,14 +1,6 @@
-# Stable FastAI/PyTorch Core (Known working combination)
-fastai==2.7.12
-torch==1.13.1
-torchvision==0.14.1
-
-# CRITICAL: Forces NumPy to a compatible 1.x version, fixing the primary crash.
+fastai==2.8.5
+torch==2.7.1
+torchvision==0.22.1
 numpy<2
-
-# FIX for ModuleNotFoundError: 'fasttransform'
-fastbook 
-
-# Other App dependencies
 gradio
-dill
+Pillow
