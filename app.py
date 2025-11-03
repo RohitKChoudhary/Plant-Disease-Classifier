@@ -1,15 +1,22 @@
 from fastai.vision.all import *
 import gradio as gr
 import pathlib
+import platform
 
-temp = pathlib.PosixPath
-pathlib.PosixPath = pathlib.WindowsPath
+# Fix Windows path issue
+if platform.system() != 'Windows':
+    temp = pathlib.PosixPath
+    pathlib.PosixPath = pathlib.WindowsPath
 
-# Load model
-learn = load_learner('plant_disease_FINAL.pkl')
+# Load model - try/except for better error handling
+try:
+    learn = load_learner('plant_disease_FINAL.pkl', cpu=True)
+except:
+    learn = load_learner('plant_disease_FINAL.pkl')
 
-
-pathlib.PosixPath = temp
+# Restore path
+if platform.system() != 'Windows':
+    pathlib.PosixPath = temp
 
 # Get all class names for documentation.
 labels = learn.dls.vocab
