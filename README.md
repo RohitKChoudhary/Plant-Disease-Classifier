@@ -4,7 +4,7 @@ Deep learning model for identifying 38 plant diseases from leaf images using Res
 
 ## 🎯 Live Demo
 
-**Try it here:** [HuggingFace Space](https://huggingface.co/spaces/RohitKchoudhary/Plant_Disease_Classifier)
+**Try it here:** [HuggingFace Space](https://huggingface.co/spaces/RohitKchoudhary/Plant_Disease_Classifier), and upload a leaf image.
 
 ## 📊 Performance
 
@@ -43,10 +43,6 @@ Plant_Disease_Classifier/
 ```
 
 ## 🔧 Installation & Usage
-
-### Online (Recommended)
-
-Visit the [live demo](your-link) and upload a leaf image.
 
 ### Local Setup
 
@@ -274,7 +270,7 @@ MIT License - feel free to use for learning or projects.
 **Rohit Choudhary**
 - GitHub: [RohitKChoudhary](https://github.com/RohitKChoudhary)
 - LinkedIn: [Rohit Kumar](https://www.linkedin.com/in/rohit-kumar-49a1a9331)
-- HuggingFace: [RohitKchoudhary/Plant_Disease_Classifier](https://huggingface.co/spaces/RohitKchoudhary/Plant_Disease_Classifier)
+- HuggingFace: [RohitKchoudhary/Plant_Disease_Classifier](https://huggingface.co/RohitKchoudhary)
 
 ---
 
